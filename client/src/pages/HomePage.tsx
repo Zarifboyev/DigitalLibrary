@@ -1,14 +1,22 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import BookCard from "../components/BookCard";
-import { books, categories } from "../data/books";
-
-const categoryDetails = [
-  { name: "Badiiy adabiyot", count: "1 240 ta kitob", icon: "Aa", tone: "bg-indigo-50 text-indigo-700" },
-  { name: "Jahon adabiyoti", count: "860 ta kitob", icon: "文", tone: "bg-amber-50 text-amber-700" },
-  { name: "Shaxsiy rivojlanish", count: "420 ta kitob", icon: "↗", tone: "bg-emerald-50 text-emerald-700" },
-];
+import { api, Book, Category } from "../data/books";
 
 export default function HomePage() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([api.getBooks(), api.getCategories()])
+      .then(([bookList, categoryList]) => {
+        setBooks(bookList);
+        setCategories(categoryList);
+      })
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Ma’lumotlarni yuklab bo‘lmadi."));
+  }, []);
+
   return (
     <div className="page-wrap space-y-12 py-8 sm:py-12">
       <section className="relative overflow-hidden rounded-2xl bg-brand px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14">
@@ -49,22 +57,28 @@ export default function HomePage() {
           <Link to="/books" className="text-sm font-semibold text-brand">Barcha kitoblar →</Link>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          {categoryDetails.map((category) => (
+          {categories.map((category, index) => {
+            const details = [
+              ["Aa", "bg-indigo-50 text-indigo-700"],
+              ["文", "bg-amber-50 text-amber-700"],
+              ["↗", "bg-emerald-50 text-emerald-700"],
+            ][index % 3];
+            return (
             <Link
               to={`/books?category=${encodeURIComponent(category.name)}`}
-              key={category.name}
+              key={category.id}
               className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              <span className={`grid h-12 w-12 place-items-center rounded-xl text-lg font-semibold ${category.tone}`}>{category.icon}</span>
+              <span className={`grid h-12 w-12 place-items-center rounded-xl text-lg font-semibold ${details[1]}`}>{details[0]}</span>
               <span>
                 <span className="block font-semibold text-ink">{category.name}</span>
-                <span className="mt-1 block text-xs text-muted">{category.count}</span>
+                <span className="mt-1 block text-xs text-muted">{category._count?.books ?? 0} ta kitob</span>
               </span>
               <span className="ml-auto text-muted" aria-hidden="true">→</span>
             </Link>
-          ))}
+            );
+          })}
         </div>
-        <span className="sr-only">{categories.length} ta katalog filtri mavjud.</span>
       </section>
 
       <section>
@@ -75,9 +89,12 @@ export default function HomePage() {
           </div>
           <Link to="/books" className="text-sm font-semibold text-brand">Katalogga o‘tish →</Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {books.slice(0, 4).map((book) => <BookCard key={book.id} book={book} />)}
-        </div>
+        {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
+        {books.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {books.slice(0, 4).map((book) => <BookCard key={book.id} book={book} />)}
+          </div>
+        ) : !error ? <p className="text-sm text-muted">Kitoblar yuklanmoqda…</p> : null}
       </section>
 
       <section className="card flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">

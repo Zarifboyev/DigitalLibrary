@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
 type Props = {
   mode: "login" | "register";
@@ -7,11 +8,27 @@ type Props = {
 
 export default function AuthPage({ mode }: Props) {
   const isRegister = mode === "register";
-  const [submitted, setSubmitted] = useState(false);
+  const { login, register } = useAuth();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
+    setError(null);
+    setSubmitting(true);
+    try {
+      if (isRegister) await register({ name: name.trim(), email, password });
+      else await login({ email, password });
+      navigate("/dashboard");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "So‘rovni bajarib bo‘lmadi.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -24,25 +41,21 @@ export default function AuthPage({ mode }: Props) {
             {isRegister ? "Kutubxonaga qo‘shilish uchun ma’lumotlaringizni kiriting." : "Kutubxonangizga kirish uchun hisobingizga kiring."}
           </p>
         </div>
-        {submitted ? (
-          <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-            {isRegister ? "Ro‘yxatdan o‘tish ma’lumotlari qabul qilindi." : "Kirish ma’lumotlari yuborildi."} Backend ulanganda hisobingiz tasdiqlanadi.
-          </p>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
+            {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
             {isRegister && (
               <label className="form-field">
                 Ism va familiya
-                <input autoComplete="name" required placeholder="Ismingizni kiriting" />
+                <input autoComplete="name" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ismingizni kiriting" />
               </label>
             )}
             <label className="form-field">
               Email manzili
-              <input autoComplete="email" type="email" required placeholder="siz@example.com" />
+              <input autoComplete="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="siz@example.com" />
             </label>
             <label className="form-field">
               Parol
-              <input autoComplete={isRegister ? "new-password" : "current-password"} type="password" minLength={8} required placeholder="Kamida 8 ta belgi" />
+              <input autoComplete={isRegister ? "new-password" : "current-password"} type="password" minLength={isRegister ? 8 : 1} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Kamida 8 ta belgi" />
             </label>
             {isRegister && (
               <label className="flex items-start gap-2 text-xs leading-5 text-muted">
@@ -55,11 +68,10 @@ export default function AuthPage({ mode }: Props) {
                 <a href="mailto:yordam@kitob.uz" className="text-xs font-semibold text-brand">Parolni unutdingizmi?</a>
               </div>
             )}
-            <button type="submit" className="btn-primary w-full justify-center">
-              {isRegister ? "Ro‘yxatdan o‘tish" : "Kirish"}
+            <button type="submit" disabled={submitting} className="btn-primary w-full justify-center disabled:opacity-50">
+              {submitting ? "Bajarilmoqda…" : isRegister ? "Ro‘yxatdan o‘tish" : "Kirish"}
             </button>
-          </form>
-        )}
+        </form>
         <p className="mt-6 text-center text-sm text-muted">
           {isRegister ? "Hisobingiz bormi?" : "Hali hisobingiz yo‘qmi?"}{" "}
           <Link to={isRegister ? "/login" : "/register"} className="font-semibold text-brand">

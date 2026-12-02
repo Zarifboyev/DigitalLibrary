@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
 const primaryLinks = [
   { to: "/", label: "Bosh sahifa" },
@@ -16,6 +17,7 @@ const accountLinks = [
 ];
 
 export default function Header() {
+  const { user, error: authError } = useAuth();
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
@@ -92,27 +94,27 @@ export default function Header() {
           </div>
 
           <div className="hidden items-center gap-4 sm:flex">
-            <button type="button" className="relative grid h-8 w-8 place-items-center" aria-label="Bildirishnomalar">
-              <img src="/assets/bell.svg" alt="" width="22" height="22" />
-              <span className="absolute right-1 top-0 h-1.5 w-1.5 rounded-sm bg-orange-500" />
-            </button>
-            <span className="h-8 w-px bg-line" />
-            <Link to="/dashboard" className="flex items-center gap-2.5">
-              <img
-                src="/assets/profile-portrait.jpg"
-                alt="Javohir Zarifboyev"
-                className="h-10 w-10 rounded-full object-cover"
-                width="40"
-                height="40"
-              />
-              <span className="hidden leading-tight lg:block">
-                <span className="block text-[11px] font-semibold text-ink">Javohir Zarifboyev</span>
-                <span className="mt-1 block text-[10px] text-muted">Talaba</span>
-              </span>
-              <img src="/assets/chevron.svg" alt="" width="16" height="16" />
-            </Link>
+            {user ? (
+              <>
+                <span className="h-8 w-px bg-line" />
+                <Link to="/dashboard" className="flex items-center gap-2.5">
+                  <img
+                    src="/assets/profile-portrait.jpg"
+                    alt=""
+                    className="h-10 w-10 rounded-full object-cover"
+                    width="40"
+                    height="40"
+                  />
+                  <span className="hidden leading-tight lg:block">
+                    <span className="block text-[11px] font-semibold text-ink">{user.name}</span>
+                    <span className="mt-1 block text-[10px] text-muted">{user.role === "ADMIN" ? "Administrator" : user.email}</span>
+                  </span>
+                  <img src="/assets/chevron.svg" alt="" width="16" height="16" />
+                </Link>
+              </>
+            ) : <Link to="/login" className="btn-secondary px-3 py-2 text-xs">Kirish</Link>}
           </div>
-          <Link to="/login" className="btn-secondary shrink-0 px-3 py-2 text-xs sm:hidden">Kirish</Link>
+          {!user && <Link to="/login" className="btn-secondary shrink-0 px-3 py-2 text-xs sm:hidden">Kirish</Link>}
         </div>
       </div>
 
@@ -137,6 +139,7 @@ export default function Header() {
           ))}
         </div>
       </nav>
+      {authError && <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2 text-center text-xs text-red-800">{authError}</p>}
     </header>
   );
 }
